@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek 用量 · 界面预览</title>
+<style>
+  :root{
+    --blue:#4D6BFE; --blue2:#6E8BFF; --bg:#F2F2F7; --ink:#1C1C1E;
+    --sub:#8E8E93; --card:#fff; --green:#34C759; --cyan:#22C7C7;
+    --lblue:#A8B8FF; --orange:#FF9500; --line:rgba(60,60,67,.10);
+  }
+  *{box-sizing:border-box; -webkit-font-smoothing:antialiased;}
+  html,body{margin:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 8% -5%, #e4e9ff 0%, transparent 60%),
+      radial-gradient(800px 500px at 95% 10%, #e6f6ff 0%, transparent 55%),
+      #eef0f5;
+    padding:44px 32px 80px;
+  }
+  .page-head{max-width:1320px;margin:0 auto 34px;}
+  .page-head .kicker{font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--blue);text-transform:uppercase;}
+  .page-head h1{font-size:32px;letter-spacing:-.02em;margin:8px 0 8px;font-weight:750;}
+  .page-head p{margin:0;color:#6b6b73;font-size:15px;}
+  .swatches{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
+  .swatch{display:flex;align-items:center;gap:6px;font-size:12px;color:#63636b;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.05);padding:5px 10px 5px 6px;border-radius:99px;}
+  .swatch i{width:14px;height:14px;border-radius:50%;display:block;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,390px);gap:52px 40px;justify-content:center;max-width:1340px;margin:0 auto;}
+  .item{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .item .cap{font-size:13px;color:#6b6b73;font-weight:600;letter-spacing:.02em;display:flex;align-items:center;gap:8px;}
+  .item .cap b{color:var(--blue);font-weight:700;font-size:12px;letter-spacing:.08em;}
+
+  .phone{
+    width:412px;height:866px;padding:11px;border-radius:60px;background:#161618;
+    box-shadow:0 2px 0 1px #2c2c30 inset, 0 30px 60px -20px rgba(20,24,60,.35), 0 10px 24px rgba(20,24,60,.12);
+    flex:none;
+  }
+  .screen{
+    position:relative;width:390px;height:844px;border-radius:49px;overflow:hidden;background:var(--bg);
+    font-size:15px;line-height:1.3;
+  }
+  .screen::after{content:"";position:absolute;inset:0;border-radius:49px;box-shadow:0 0 0 1px rgba(0,0,0,.06) inset;pointer-events:none;z-index:60;}
+  .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:118px;height:34px;background:#0b0b0d;border-radius:20px;z-index:50;}
+  .status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0;font-weight:650;font-size:16px;letter-spacing:-.01em;position:relative;z-index:40;}
+  .status .icons{display:flex;align-items:center;gap:6px;}
+  .status svg{display:block;}
+
+  .body{position:absolute;top:54px;left:0;right:0;bottom:83px;padding:0 16px;overflow:hidden;}
+  .big-title{font-size:32px;font-weight:760;letter-spacing:-.025em;margin:4px 2px 14px;display:flex;align-items:center;justify-content:space-between;}
+  .icon-btn{width:34px;height:34px;border-radius:50%;background:#e7ecff;color:var(--blue);display:grid;place-items:center;}
+  .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .sec{font-size:12.5px;color:var(--sub);font-weight:600;margin:16px 4px 7px;letter-spacing:.01em;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+
+  /* tab bar */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:83px;padding:8px 10px 22px;display:flex;background:rgba(249,249,251,.94);backdrop-filter:blur(20px);border-top:.5px solid rgba(60,60,67,.18);z-index:45;}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:550;color:#9a9aa2;}
+  .tab svg{width:24px;height:24px;}
+  .tab.on{color:var(--blue);font-weight:650;}
+
+  /* ---------- overview ---------- */
+  .hero{border-radius:24px;padding:18px 20px 16px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#4D6BFE 0%,#637EFF 55%,#7E97FF 100%);box-shadow:0 12px 24px -12px rgba(77,107,254,.65);}
+  .hero::before{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-60px;top:-90px;background:rgba(255,255,255,.14);}
+  .hero::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:40px;bottom:-80px;background:rgba(255,255,255,.08);}
+  .hero .lbl{font-size:13px;opacity:.85;font-weight:500;display:flex;align-items:center;gap:6px;}
+  .hero .amt{font-size:40px;font-weight:740;letter-spacing:-.02em;margin:2px 0 8px;line-height:1.15;}
+  .hero .amt small{font-size:22px;font-weight:650;margin-right:2px;opacity:.95;}
+  .hero .split{display:flex;gap:8px;position:relative;z-index:2;}
+  .hero .chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);font-size:11.5px;padding:4px 9px;border-radius:99px;font-weight:500;}
+  .hero .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;opacity:.82;position:relative;z-index:2;}
+  .hero .ok{display:flex;align-items:center;gap:5px;}
+  .hero .ok i{width:6px;height:6px;border-radius:50%;background:#7dffb0;box-shadow:0 0 0 3px rgba(125,255,176,.22);}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .metric{padding:14px 15px;}
+  .metric .m-lbl{font-size:12.5px;color:var(--sub);font-weight:550;display:flex;align-items:center;gap:5px;}
+  .metric .m-val{font-size:23px;font-weight:730;letter-spacing:-.02em;margin:3px 0 4px;}
+  .metric .m-sub{font-size:11.5px;color:#9a9aa2;}
+  .up{color:#ff6b4a;font-weight:600;}
+
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;}
+  .card-title{font-size:15px;font-weight:660;letter-spacing:-.01em;}
+  .link{font-size:12.5px;color:var(--blue);font-weight:600;}
+  .month-val{display:flex;align-items:baseline;gap:8px;margin-top:2px;}
+  .month-val b{font-size:26px;font-weight:740;letter-spacing:-.02em;}
+  .month-val span{font-size:12.5px;color:var(--sub);}
+  .month-cost{font-size:12.5px;color:var(--sub);margin-top:1px;}
+  .month-cost b{color:var(--ink);font-weight:640;}
+  .minibars{display:flex;align-items:flex-end;gap:5px;height:56px;margin-top:13px;}
+  .minibars i{flex:1;border-radius:4px 4px 2px 2px;background:#dbe2ff;display:block;}
+  .minibars i.hot{background:var(--blue);}
+
+  .cost-card{margin-top:10px;}
+  .cost-bars{display:flex;align-items:flex-end;gap:9px;height:78px;margin-top:12px;}
+  .cost-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;}
+  .cost-col i{width:100%;border-radius:5px 5px 2px 2px;background:#c9d3ff;display:block;}
+  .cost-col.today i{background:var(--blue);}
+  .cost-col em{font-style:normal;font-size:10px;color:#9a9aa2;font-variant-numeric:tabular-nums;}
+  .cost-col.today em{color:var(--blue);font-weight:700;}
+
+  /* ---------- usage ---------- */
+  .seg{display:flex;background:#e6e6ec;border-radius:12px;padding:2px;margin:0 2px 12px;}
+  .seg span{flex:1;text-align:center;font-size:13px;font-weight:560;padding:7px 0;border-radius:10px;color:#5a5a62;}
+  .seg span.on{background:#fff;color:var(--ink);font-weight:670;box-shadow:0 1px 4px rgba(0,0,0,.12);}
+  .seg.mini{background:#e9e9ef;margin:10px 0 8px;}
+  .seg.mini span{font-size:13px;padding:5px 0;}
+
+  .tri{display:flex;padding:10px 4px;}
+  .tri > div{flex:1;text-align:center;position:relative;}
+  .tri > div + div::before{content:"";position:absolute;left:0;top:15%;bottom:15%;width:.5px;background:var(--line);}
+  .tri .t-l{font-size:11.5px;color:var(--sub);font-weight:550;}
+  .tri .t-v{font-size:19px;font-weight:730;letter-spacing:-.02em;margin-top:2px;}
+  .tri .t-c{font-size:10px;color:#ff6b4a;font-weight:600;margin-top:2px;}
+
+  .chart-head{display:flex;align-items:baseline;justify-content:space-between;}
+  .chart-range{font-size:11px;color:#9a9aa2;}
+  .stack{display:flex;align-items:flex-end;gap:11px;height:106px;margin-top:12px;padding:0 4px;position:relative;border-bottom:1px solid #ededf2;}
+  .stack::before{content:"";position:absolute;left:0;right:0;top:33%;border-top:1px dashed #ececf1;}
+  .stack::after{content:"";position:absolute;left:0;right:0;top:66%;border-top:1px dashed #ececf1;}
+  .scol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;z-index:2;}
+  .scol .bar{width:100%;max-width:26px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:5px 5px 0 0;overflow:hidden;}
+  .scol .b1{background:var(--blue);}
+  .scol .b2{background:var(--lblue);}
+  .scol .b3{background:var(--cyan);}
+  .xlabels{display:flex;gap:11px;padding:6px 4px 0;}
+  .xlabels span{flex:1;text-align:center;font-size:10.5px;color:#9a9aa2;font-variant-numeric:tabular-nums;}
+  .xlabels span.today{color:var(--blue);font-weight:700;}
+  .legend{display:flex;gap:14px;margin-top:8px;font-size:11px;color:#6b6b73;}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px;vertical-align:0;}
+
+  .fee-bars{display:flex;align-items:flex-end;gap:11px;height:50px;margin-top:30px;padding:0 4px;position:relative;}
+  .fee-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;}
+  .fee-col i{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:#c9d3ff;display:block;}
+  .fee-col.today i{background:var(--blue);}
+  .bubble{position:absolute;top:-27px;left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;font-size:10.5px;font-weight:650;padding:3px 7px;border-radius:7px;white-space:nowrap;z-index:5;}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-4px;transform:translateX(-50%) rotate(45deg);width:7px;height:7px;background:#1c1c1e;border-radius:1px;}
+
+  .model-row + .model-row{margin-top:10px;}
+  .model-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;}
+  .model-top span{color:var(--sub);font-weight:550;font-size:12px;}
+  .model-top b{font-weight:690;}
+  .bar-track{height:6px;border-radius:99px;background:#eef0f6;margin-top:6px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;background:var(--blue);}
+  .bar-fill.alt{background:#8fa3ff;}
+
+  /* ---------- billing ---------- */
+  .bill-sum{display:flex;gap:12px;}
+  .bill-sum > div{flex:1;background:var(--card);border-radius:18px;padding:14px 15px;}
+  .bill-sum .l{font-size:12px;color:var(--sub);font-weight:550;}
+  .bill-sum .v{font-size:23px;font-weight:730;letter-spacing:-.02em;margin-top:3px;}
+  .chips{display:flex;gap:8px;margin:14px 0 4px;}
+  .chips span{font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:99px;background:#e7e7ee;color:#5c5c64;}
+  .chips span.on{background:#1c1c1e;color:#fff;}
+  .list{background:var(--card);border-radius:18px;overflow:hidden;}
+  .brow{display:flex;align-items:center;gap:12px;padding:12px 14px;position:relative;}
+  .brow + .brow::before{content:"";position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--line);}
+  .bicon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;}
+  .bicon.in{background:#e6f9ec;color:#1fa94a;}
+  .bicon.gift{background:#fff1e3;color:#e8820c;}
+  .brow .bt{font-size:14.5px;font-weight:620;}
+  .brow .bs{font-size:11.5px;color:#9a9aa2;margin-top:2px;}
+  .brow .br{margin-left:auto;text-align:right;}
+  .brow .ba{font-size:15px;font-weight:700;letter-spacing:-.01em;}
+  .brow .bd{font-size:11px;color:#9a9aa2;margin-top:2px;}
+  .badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px;background:#e6f9ec;color:#1fa94a;margin-left:6px;vertical-align:1px;}
+
+  /* ---------- settings ---------- */
+  .account{display:flex;align-items:center;gap:12px;padding:14px;}
+  .avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#4D6BFE,#8ea1ff);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none;}
+  .account .an{font-size:16px;font-weight:650;}
+  .account .as{font-size:12px;color:var(--sub);margin-top:2px;}
+  .chev{margin-left:auto;color:#c4c4cc;}
+  .srow{display:flex;align-items:center;gap:11px;padding:12px 14px;font-size:14.5px;position:relative;}
+  .srow + .srow::before{content:"";position:absolute;left:47px;right:0;top:0;height:.5px;background:var(--line);}
+  .sicon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none;}
+  .srow .val{margin-left:auto;color:var(--sub);font-size:13px;display:flex;align-items:center;gap:5px;}
+  .toggle{width:50px;height:30px;border-radius:99px;background:var(--green);position:relative;margin-left:auto;flex:none;}
+  .toggle::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:2px;right:2px;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+  .logout{margin-top:16px;background:var(--card);border-radius:18px;text-align:center;color:#ff3b30;font-size:15px;font-weight:600;padding:14px;}
+
+  /* ---------- login ---------- */
+  .login-screen{background:linear-gradient(180deg,#f4f6ff 0%,#f2f2f7 46%,#f2f2f7 100%);}
+  .login-wrap{position:absolute;inset:54px 0 0;display:flex;flex-direction:column;align-items:center;padding:86px 28px 44px;text-align:center;}
+  .app-icon{width:92px;height:92px;border-radius:24px;background:linear-gradient(145deg,#5a76ff,#3e5af0);display:grid;place-items:center;box-shadow:0 18px 34px -12px rgba(77,107,254,.6), inset 0 1px 0 rgba(255,255,255,.35);position:relative;overflow:hidden;}
+  .app-icon::after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-34px;top:-40px;background:rgba(255,255,255,.15);}
+  .login-wrap h2{font-size:27px;font-weight:760;letter-spacing:-.02em;margin:22px 0 8px;}
+  .login-wrap .desc{font-size:14px;color:#77777f;line-height:1.55;margin:0;}
+  .feats{width:100%;margin-top:34px;display:flex;flex-direction:column;gap:10px;text-align:left;}
+  .feat{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.9);border-radius:15px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .feat .fi{width:32px;height:32px;border-radius:10px;background:#e9eeff;color:var(--blue);display:grid;place-items:center;flex:none;}
+  .feat b{display:block;font-size:13.5px;font-weight:640;}
+  .feat span{display:block;font-size:11.5px;color:#8e8e93;margin-top:1px;}
+  .login-btn{margin-top:auto;width:100%;height:52px;border-radius:16px;background:var(--blue);color:#fff;font-size:16px;font-weight:660;display:grid;place-items:center;box-shadow:0 12px 22px -10px rgba(77,107,254,.75);}
+  .login-note{margin-top:12px;font-size:11.5px;color:#9898a0;display:flex;align-items:center;gap:5px;}
+
+  /* ---------- widget / home ---------- */
+  .home{position:absolute;inset:0;background:
+      radial-gradient(340px 300px at 15% 12%, #7c8df0 0%, transparent 65%),
+      radial-gradient(360px 320px at 95% 0%, #f2a6b8 0%, transparent 62%),
+      radial-gradient(380px 340px at 80% 88%, #4b4f9e 0%, transparent 65%),
+      linear-gradient(165deg,#27306e 0%,#4a4a9b 46%,#8f6fae 100%);}
+  .home .status{color:#fff;}
+  .widget{position:absolute;left:24px;right:24px;top:74px;border-radius:25px;padding:15px 17px 14px;background:rgba(255,255,255,.93);box-shadow:0 14px 30px rgba(10,14,50,.28);backdrop-filter:blur(20px);}
+  .w-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#77777f;font-weight:600;}
+  .w-brand{display:flex;align-items:center;gap:5px;color:#3a3a42;font-weight:650;}
+  .w-brand i{width:16px;height:16px;border-radius:5px;background:var(--blue);display:grid;place-items:center;}
+  .w-main{display:flex;align-items:flex-end;justify-content:space-between;margin-top:5px;}
+  .w-amt{font-size:31px;font-weight:770;letter-spacing:-.025em;line-height:1.1;}
+  .w-amt small{font-size:17px;font-weight:650;margin-right:1px;}
+  .w-sub{font-size:11.5px;color:#7c7c84;margin-top:4px;}
+  .w-sub b{color:#1c1c1e;font-weight:660;}
+  .w-bars{display:flex;align-items:flex-end;gap:3px;height:34px;width:104px;}
+  .w-bars i{flex:1;border-radius:2px 2px 1px 1px;background:#d9e0ff;display:block;}
+  .w-bars i.hot{background:var(--blue);}
+  .w-foot{display:flex;justify-content:space-between;font-size:10px;color:#9a9aa2;margin-top:9px;padding-top:8px;border-top:.5px solid rgba(60,60,67,.12);}
+
+  .appgrid{position:absolute;left:28px;right:28px;top:268px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px 18px;text-align:center;}
+  .app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .app .ic{width:58px;height:58px;border-radius:15px;box-shadow:0 6px 14px rgba(10,14,50,.25);display:grid;place-items:center;color:#fff;}
+  .app span{font-weight:500;}
+
+  .variant-panel{width:412px;border-radius:38px;background:linear-gradient(160deg,#1d2350,#3d3a7c 55%,#6d5990);padding:26px;display:flex;flex-direction:column;gap:18px;box-shadow:0 30px 60px -24px rgba(20,24,60,.5);}
+  .vp-title{color:#fff;font-size:13px;font-weight:650;opacity:.9;display:flex;justify-content:space-between;align-items:center;}
+  .vp-title span{opacity:.6;font-weight:500;font-size:11px;}
+  .small-w{width:170px;border-radius:22px;background:rgba(255,255,255,.94);padding:13px 14px;box-shadow:0 12px 26px rgba(8,10,40,.3);}
+  .small-w .w-amt{font-size:24px;}
+  .small-w .w-amt small{font-size:14px;}
+  .lock-w{display:flex;gap:12px;align-items:stretch;}
+  .lock-chip{flex:1;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);color:#fff;padding:11px 13px;}
+  .lock-chip .lk{font-size:10px;opacity:.65;font-weight:600;letter-spacing:.04em;}
+  .lock-chip .lv{font-size:17px;font-weight:700;margin-top:2px;letter-spacing:-.01em;}
+  .lock-chip .ls{font-size:10px;opacity:.7;margin-top:1px;}
+
+  .note{max-width:1340px;margin:46px auto 0;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:18px 22px;color:#5e5e66;font-size:13.5px;line-height:1.7;}
+  .note b{color:var(--ink);}
+
+  /* narrower desktop browser panes: pack 2 columns */
+  @media (max-width: 1000px){
+    body{padding:28px 14px 60px;}
+    .page-head{padding:0 8px;margin-bottom:24px;}
+    .page-head h1{font-size:26px;}
+    .grid{grid-template-columns:repeat(2, 1fr);gap:28px 4px;justify-content:stretch;max-width:820px;}
+    .item{zoom:.78;gap:10px;}
+    .note{margin-top:28px;}
+  }
+  @media (max-width: 620px){
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div class="kicker">iOS App · Visual Mockup</div>
+  <h1>DeepSeek 用量 · 界面预览</h1>
+  <p>原生 SwiftUI 风格 · 浅色模式 · iPhone 390×844 · 先看样式，暂未写 App 代码</p>
+  <div class="swatches">
+    <div class="swatch"><i style="background:#4D6BFE"></i>主色 #4D6BFE</div>
+    <div class="swatch"><i style="background:#F2F2F7;border:1px solid #ddd"></i>背景 #F2F2F7</div>
+    <div class="swatch"><i style="background:#34C759"></i>正向 #34C759</div>
+    <div class="swatch"><i style="background:#22C7C7"></i>输出 Token</div>
+    <div class="swatch"><i style="background:#FF9500"></i>提醒 #FF9500</div>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- ============ 登录 ============ -->
+  <div class="item">
+    <div class="cap"><b>01</b> 登录</div>
+    <div class="phone"><div class="screen login-screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1c1c1e"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#1c1c1e"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#1c1c1e"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#1c1c1e" opacity=".4"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#1c1c1e"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#1c1c1e" opacity=".45"/></svg>
+        </div>
+      </div>
+      <div class="login-wrap">
+        <div class="app-icon">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="9" y="26" width="7" height="12" rx="2.4" fill="#fff" opacity=".82"/>
+            <rect x="20.5" y="19" width="7" height="19" rx="2.4" fill="#fff"/>
+            <rect x="32" y="11" width="7" height="27" rx="2.4" fill="#fff" opacity=".9"/>
+            <path d="M9 15c6-5 13-6 21-3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
+          </svg>
+        </div>
+        <h2>DeepSeek 用量</h2>
+        <p class="desc">在 iPhone 上随时查看余额、<br>Token 用量与账单记录</p>
+
+        <div class="feats">
+          <div class="feat">
+            <div class="fi"><svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4" width="15" height="12" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 8h15" stroke="currentColor" stroke-width="1.7"/></svg></div>
+            <div><b>余额与今日消费</b><span>打开就看到，支持桌面小组件</span></div>
+          </div>
+          <div class="feat">
+            <div class="fi"><svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></div>
+            <div><b>Token 用量图表</b><span>按天、模型、API Key 拆分查看</span></div>
+          </div>
+          <div class="feat">
+            <div class="fi"><svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M10 3l6 2.5v4.2c0 3.6-2.5 6-6 7.3-3.5-1.3-6-3.7-6-7.3V5.5L10 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.3 10l1.9 1.9 3.5-3.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><b>只保存在本机</b><span>凭证存钥匙串，不经过第三方服务器</span></div>
+          </div>
+        </div>
+
+        <div class="login-btn">登录 DeepSeek 账号</div>
+        <div class="login-note">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="#9898a0" stroke-width="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" stroke="#9898a0" stroke-width="1.5"/></svg>
+          登录在官方页面完成，凭证仅保存在本机钥匙串
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 总览 ============ -->
+  <div class="item">
+    <div class="cap"><b>02</b> 总览</div>
+    <div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1c1c1e"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#1c1c1e"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#1c1c1e"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#1c1c1e" opacity=".4"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#1c1c1e"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#1c1c1e" opacity=".45"/></svg>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="big-title">总览
+          <span class="icon-btn"><svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M16.2 10a6.2 6.2 0 11-1.9-4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M16.4 2.8v3.4H13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+
+        <div class="hero">
+          <div class="lbl">总余额</div>
+          <div class="amt num"><small>¥</small>128.46</div>
+          <div class="split">
+            <div class="chip num">充值 ¥100.00</div>
+            <div class="chip num">赠送 ¥28.46</div>
+          </div>
+          <div class="foot">
+            <span class="ok"><i></i>账户可用</span>
+            <span class="num">09:32 更新</span>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="card metric">
+            <div class="m-lbl">今日消费</div>
+            <div class="m-val num">¥3.21</div>
+            <div class="m-sub">较昨日 <span class="up">+8.2%</span></div>
+          </div>
+          <div class="card metric">
+            <div class="m-lbl">今日 Token</div>
+            <div class="m-val num">1.24M</div>
+            <div class="m-sub num">1,284 次请求</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:10px">
+          <div class="card-head">
+            <div class="card-title">本月用量</div>
+            <div class="link">查看 ›</div>
+          </div>
+          <div class="month-val"><b class="num">128.6M</b><span>tokens</span></div>
+          <div class="month-cost">费用 <b class="num">¥87.32</b></div>
+          <div class="minibars">
+            <i style="height:28%"></i><i style="height:42%"></i><i style="height:36%"></i><i style="height:58%"></i>
+            <i style="height:46%"></i><i style="height:68%"></i><i style="height:52%"></i><i style="height:76%"></i>
+            <i style="height:40%"></i><i style="height:56%"></i><i style="height:64%"></i><i style="height:86%"></i>
+            <i style="height:60%"></i><i style="height:72%"></i><i class="hot" style="height:50%"></i>
+          </div>
+        </div>
+
+        <div class="card cost-card">
+          <div class="card-head">
+            <div class="card-title">最近 7 天费用</div>
+            <div class="link num" style="color:#1c1c1e;font-weight:700">¥21.86</div>
+          </div>
+          <div class="cost-bars">
+            <div class="cost-col"><i style="height:38%"></i><em>16</em></div>
+            <div class="cost-col"><i style="height:58%"></i><em>17</em></div>
+            <div class="cost-col"><i style="height:45%"></i><em>18</em></div>
+            <div class="cost-col"><i style="height:74%"></i><em>19</em></div>
+            <div class="cost-col"><i style="height:60%"></i><em>20</em></div>
+            <div class="cost-col"><i style="height:92%"></i><em>21</em></div>
+            <div class="cost-col today"><i style="height:66%"></i><em>22</em></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg>总览</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20V10"/></svg>用量</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5h-12.5z"/><path d="M9 11h6M9 14.5h6M9 18h4"/></svg>账单</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="8" cy="17" r="2.2" fill="#fff"/></svg>设置</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 用量 ============ -->
+  <div class="item">
+    <div class="cap"><b>03</b> 用量</div>
+    <div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1c1c1e"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#1c1c1e"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#1c1c1e"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#1c1c1e" opacity=".4"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#1c1c1e"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#1c1c1e" opacity=".45"/></svg>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="big-title" style="margin-bottom:10px">用量</div>
+        <div class="seg"><span>7天</span><span>14天</span><span class="on">30天</span><span>按月</span></div>
+
+        <div class="card tri">
+          <div><div class="t-l">总 Token</div><div class="t-v num">32.4M</div><div class="t-c">+12.4%</div></div>
+          <div><div class="t-l">费用</div><div class="t-v num">¥21.86</div><div class="t-c">+8.2%</div></div>
+          <div><div class="t-l">请求</div><div class="t-v num">1,284</div><div class="t-c">+5.1%</div></div>
+        </div>
+
+        <div class="card" style="margin-top:10px;padding-bottom:13px">
+          <div class="chart-head">
+            <div class="card-title">每日 Token</div>
+            <div class="chart-range">12月16日 – 12月22日</div>
+          </div>
+          <div class="stack">
+            <div class="scol"><div class="bar"><div class="b3" style="height:9px"></div><div class="b2" style="height:14px"></div><div class="b1" style="height:34px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:11px"></div><div class="b2" style="height:18px"></div><div class="b1" style="height:46px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:9px"></div><div class="b2" style="height:13px"></div><div class="b1" style="height:38px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:13px"></div><div class="b2" style="height:21px"></div><div class="b1" style="height:58px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:10px"></div><div class="b2" style="height:16px"></div><div class="b1" style="height:42px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:15px"></div><div class="b2" style="height:23px"></div><div class="b1" style="height:64px"></div></div></div>
+            <div class="scol"><div class="bar"><div class="b3" style="height:12px"></div><div class="b2" style="height:19px"></div><div class="b1" style="height:50px"></div></div></div>
+          </div>
+          <div class="xlabels"><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span class="today">22</span></div>
+          <div class="legend">
+            <span><i style="background:#4D6BFE"></i>缓存命中</span>
+            <span><i style="background:#A8B8FF"></i>缓存未命中</span>
+            <span><i style="background:#22C7C7"></i>输出</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:10px;padding-bottom:12px">
+          <div class="chart-head">
+            <div class="card-title">每日费用</div>
+            <div class="chart-range num">合计 ¥21.86</div>
+          </div>
+          <div class="fee-bars">
+            <div class="fee-col"><i style="height:34%"></i></div>
+            <div class="fee-col"><i style="height:52%"></i></div>
+            <div class="fee-col"><i style="height:40%"></i></div>
+            <div class="fee-col"><i style="height:66%"></i></div>
+            <div class="fee-col"><i style="height:55%"></i></div>
+            <div class="fee-col"><i style="height:84%"></i></div>
+            <div class="fee-col today"><span class="bubble num">¥4.86</span><i style="height:70%"></i></div>
+          </div>
+        </div>
+
+        <div class="seg mini"><span class="on">按模型</span><span>按 API Key</span></div>
+        <div class="card" style="padding:14px 16px">
+          <div class="model-row">
+            <div class="model-top"><b>DeepSeek-V3.2</b><span class="num">82% · ¥17.92</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:82%"></div></div>
+          </div>
+          <div class="model-row">
+            <div class="model-top"><b>DeepSeek-R1</b><span class="num">18% · ¥3.94</span></div>
+            <div class="bar-track"><div class="bar-fill alt" style="width:18%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg>总览</div>
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="4" height="8" rx="1.6"/><rect x="10" y="6" width="4" height="14" rx="1.6"/><rect x="16" y="3" width="4" height="17" rx="1.6"/></svg>用量</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5h-12.5z"/><path d="M9 11h6M9 14.5h6M9 18h4"/></svg>账单</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="8" cy="17" r="2.2" fill="#fff"/></svg>设置</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 账单 ============ -->
+  <div class="item">
+    <div class="cap"><b>04</b> 账单</div>
+    <div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1c1c1e"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#1c1c1e"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#1c1c1e"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#1c1c1e" opacity=".4"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#1c1c1e"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#1c1c1e" opacity=".45"/></svg>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="big-title">账单</div>
+
+        <div class="bill-sum">
+          <div><div class="l">本月支出</div><div class="v num">¥87.32</div></div>
+          <div><div class="l">本月充值</div><div class="v num">¥100.00</div></div>
+        </div>
+
+        <div class="chips"><span class="on">全部</span><span>充值</span><span>赠送</span></div>
+
+        <div class="sec">2026年12月</div>
+        <div class="list">
+          <div class="brow">
+            <div class="bicon in"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v11M4.5 9.5L9 14l4.5-4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="bt">充值</div><div class="bs">微信支付 · 已支付</div></div>
+            <div class="br"><div class="ba num">+¥100.00</div><div class="bd num">12-18 14:26</div></div>
+          </div>
+          <div class="brow">
+            <div class="bicon gift"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 2.5l1.7 4.3 4.6.3-3.5 3 1.1 4.5L9 12.2l-3.9 2.4 1.1-4.5-3.5-3 4.6-.3L9 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+            <div><div class="bt">赠送</div><div class="bs">新用户赠送 · 已发放</div></div>
+            <div class="br"><div class="ba num">+¥10.00</div><div class="bd num">12-01 10:00</div></div>
+          </div>
+        </div>
+
+        <div class="sec">2026年11月</div>
+        <div class="list">
+          <div class="brow">
+            <div class="bicon in"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v11M4.5 9.5L9 14l4.5-4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="bt">充值</div><div class="bs">支付宝 · 已支付</div></div>
+            <div class="br"><div class="ba num">+¥50.00</div><div class="bd num">11-20 09:12</div></div>
+          </div>
+          <div class="brow">
+            <div class="bicon gift"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 2.5l1.7 4.3 4.6.3-3.5 3 1.1 4.5L9 12.2l-3.9 2.4 1.1-4.5-3.5-3 4.6-.3L9 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+            <div><div class="bt">赠送</div><div class="bs">活动赠送 · 已发放</div></div>
+            <div class="br"><div class="ba num">+¥5.00</div><div class="bd num">11-03 18:40</div></div>
+          </div>
+        </div>
+
+        <div class="sec">2026年10月</div>
+        <div class="list">
+          <div class="brow">
+            <div class="bicon in"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v11M4.5 9.5L9 14l4.5-4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="bt">充值</div><div class="bs">微信支付 · 已支付</div></div>
+            <div class="br"><div class="ba num">+¥100.00</div><div class="bd num">10-12 20:05</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg>总览</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20V10"/></svg>用量</div>
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h8.4L18 6.6V21H6V3z"/><rect x="9" y="11" width="6" height="1.8" rx=".9" fill="#fff"/><rect x="9" y="14.4" width="6" height="1.8" rx=".9" fill="#fff"/><rect x="9" y="17.8" width="4" height="1.8" rx=".9" fill="#fff"/></svg>账单</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="8" cy="17" r="2.2" fill="#fff"/></svg>设置</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 设置 ============ -->
+  <div class="item">
+    <div class="cap"><b>05</b> 设置</div>
+    <div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1c1c1e"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#1c1c1e"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1c1c1e"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1c1c1e"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#1c1c1e"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#1c1c1e" opacity=".4"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#1c1c1e"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#1c1c1e" opacity=".45"/></svg>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="big-title">设置</div>
+
+        <div class="card account">
+          <div class="avatar">D</div>
+          <div><div class="an num">138****8888</div><div class="as">已登录 · 点击刷新账号</div></div>
+          <div class="chev"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+
+        <div class="sec">数据</div>
+        <div class="card" style="padding:0">
+          <div class="srow">
+            <div class="sicon" style="background:#4D6BFE"><svg width="15" height="15" viewBox="0 0 18 18" fill="none"><path d="M15 9a6 6 0 11-1.8-4.3" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M15.2 2.6v3.2h-3.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            自动刷新
+            <div class="val">打开 App 时 <span class="chev"><svg width="7" height="12" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          </div>
+          <div class="srow">
+            <div class="sicon" style="background:#ff9f0a"><svg width="15" height="15" viewBox="0 0 18 18" fill="none"><path d="M3.5 5.5h11M3.5 9h11M3.5 12.5h11" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+            清除缓存
+            <div class="val num">12.4 MB <span class="chev"><svg width="7" height="12" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          </div>
+        </div>
+
+        <div class="sec">安全</div>
+        <div class="card" style="padding:0">
+          <div class="srow">
+            <div class="sicon" style="background:#34C759"><svg width="15" height="15" viewBox="0 0 18 18" fill="none"><rect x="3.5" y="8" width="11" height="8" rx="2.4" stroke="#fff" stroke-width="1.8"/><path d="M6 8V6a3 3 0 016 0v2" stroke="#fff" stroke-width="1.8"/></svg></div>
+            Face ID 解锁
+            <div class="toggle"></div>
+          </div>
+        </div>
+
+        <div class="sec">关于</div>
+        <div class="card" style="padding:0">
+          <div class="srow">
+            <div class="sicon" style="background:#8e8e93"><svg width="15" height="15" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6.2" stroke="#fff" stroke-width="1.8"/><path d="M9 8v4M9 5.6v.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+            版本
+            <div class="val num">1.0.0</div>
+          </div>
+        </div>
+
+        <div class="logout">退出登录</div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2" opacity=".45"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg>总览</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20V10"/></svg>用量</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5h-12.5z"/><path d="M9 11h6M9 14.5h6M9 18h4"/></svg>账单</div>
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16a1 1 0 110 2H4a1 1 0 110-2zm0 5h16a1 1 0 110 2H4a1 1 0 110-2zm0 5h16a1 1 0 110 2H4a1 1 0 110-2z"/><circle cx="9" cy="8" r="3" fill="#fff"/><circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="8" cy="18" r="3" fill="#fff"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="13" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg>设置</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 主屏小组件 ============ -->
+  <div class="item">
+    <div class="cap"><b>06</b> 主屏小组件</div>
+    <div class="phone"><div class="screen">
+      <div class="home">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span>
+          <div class="icons">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+            <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.4l2.4-2.8a3.4 3.4 0 00-4.8 0l2.4 2.8z" fill="#fff"/><path d="M3.9 5.8a6.9 6.9 0 019.2 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M1 3a10.8 10.8 0 0115 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0" y="0" width="22" height="12" rx="3.4" fill="none" stroke="#fff" opacity=".5"/><rect x="1.6" y="1.6" width="17" height="8.8" rx="2" fill="#fff"/><rect x="23.4" y="4" width="2" height="4" rx="1" fill="#fff" opacity=".55"/></svg>
+          </div>
+        </div>
+
+        <div class="widget">
+          <div class="w-head">
+            <div class="w-brand"><i><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 8.5V6M5 8.5V4M8 8.5V2.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></i>DeepSeek</div>
+            <span class="num">09:32 更新</span>
+          </div>
+          <div class="w-main">
+            <div>
+              <div class="w-amt num"><small>¥</small>128.46</div>
+              <div class="w-sub">今日 <b class="num">¥3.21</b> · 本月 <b class="num">128.6M</b></div>
+            </div>
+            <div class="w-bars">
+              <i style="height:36%"></i><i style="height:54%"></i><i style="height:44%"></i><i style="height:72%"></i>
+              <i style="height:58%"></i><i style="height:88%"></i><i class="hot" style="height:66%"></i>
+            </div>
+          </div>
+          <div class="w-foot"><span>总余额 · 充值 ¥100.00 · 赠送 ¥28.46</span><span>近 7 天</span></div>
+        </div>
+
+        <div class="appgrid">
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#5ac8fa,#0a84ff)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="8" stroke="#fff" stroke-width="2"/><path d="M13 5c3 2.5 3 13.5 0 16M5.5 13h15" stroke="#fff" stroke-width="1.8"/></svg></div><span>浏览器</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#34c759,#1fa94a)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M6.5 10.5c3.5-3 9.5-3 13 0M9 14c2-1.6 6-1.6 8 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="18.5" r="1.8" fill="#fff"/></svg></div><span>消息</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#ff9f0a,#ff7a00)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="5" y="7" width="16" height="12" rx="3" stroke="#fff" stroke-width="2"/><path d="M5 11h16" stroke="#fff" stroke-width="2"/></svg></div><span>钱包</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#bf5af2,#8e4cf0)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 4l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L4 10.6l6.2-.9L13 4z" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg></div><span>收藏</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#ff453a,#ff2d55)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 20s-7-4.4-7-9.4A4.2 4.2 0 0113 8a4.2 4.2 0 017 2.6c0 5-7 9.4-7 9.4z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div><span>健康</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#30d158,#20b552)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="6" y="5" width="14" height="16" rx="3" stroke="#fff" stroke-width="2"/><path d="M9.5 10h7M9.5 13.5h7M9.5 17h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div><span>备忘</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#64d2ff,#32ade6)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="7.5" stroke="#fff" stroke-width="2"/><path d="M13 9v4l2.6 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><span>时钟</span></div>
+          <div class="app"><div class="ic" style="background:linear-gradient(145deg,#8e8e93,#636366)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M8 18V11M13 18V6M18 18V13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div><span>文件</span></div>
+        </div>
+
+        <div style="position:absolute;left:16px;right:16px;bottom:26px;height:88px;border-radius:32px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-around;padding:0 18px;">
+          <div class="ic" style="width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#5ac8fa,#0a84ff);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="8" stroke="#fff" stroke-width="2"/><path d="M13 5c3 2.5 3 13.5 0 16M5.5 13h15" stroke="#fff" stroke-width="1.8"/></svg></div>
+          <div class="ic" style="width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#34c759,#1fa94a);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M6.5 10.5c3.5-3 9.5-3 13 0M9 14c2-1.6 6-1.6 8 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="18.5" r="1.8" fill="#fff"/></svg></div>
+          <div class="ic" style="width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#ff9f0a,#ff7a00);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="5" y="7" width="16" height="12" rx="3" stroke="#fff" stroke-width="2"/><path d="M5 11h16" stroke="#fff" stroke-width="2"/></svg></div>
+          <div class="ic" style="width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#fff,#e5e5ea);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M11 6.5a2 2 0 012-2 2 2 0 012 2v6h1.5a2 2 0 012 2v4.5a3 3 0 01-3 3h-5a3 3 0 01-3-3V11a2 2 0 012-2h1.5v-2.5z" fill="#1c1c1e"/></svg></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ============ 小组件变体 ============ -->
+  <div class="item">
+    <div class="cap"><b>07</b> 小组件尺寸变体</div>
+    <div class="variant-panel">
+      <div class="vp-title">小号组件 · 2×2<span>余额 + 今日消费</span></div>
+      <div style="display:flex;gap:16px;align-items:flex-end">
+        <div class="small-w">
+          <div class="w-head"><div class="w-brand"><i><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 8.5V6M5 8.5V4M8 8.5V2.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></i>DeepSeek</div></div>
+          <div class="w-amt num" style="margin-top:8px"><small>¥</small>128.46</div>
+          <div class="w-sub" style="margin-top:6px">今日 <b class="num">¥3.21</b></div>
+          <div class="w-bars" style="width:100%;height:26px;margin-top:10px">
+            <i style="height:36%"></i><i style="height:54%"></i><i style="height:44%"></i><i style="height:72%"></i>
+            <i style="height:58%"></i><i style="height:88%"></i><i class="hot" style="height:66%"></i>
+          </div>
+        </div>
+        <div style="flex:1;color:#fff;font-size:11.5px;line-height:1.7;opacity:.8">
+          主屏小号组件，只保留最关心的<br>两个数字，一眼扫完。<br><br>点击任意位置直接进入总览页。
+        </div>
+      </div>
+
+      <div class="vp-title" style="margin-top:6px">锁屏组件<span>iOS 17+</span></div>
+      <div class="lock-w">
+        <div class="lock-chip">
+          <div class="lk">DEEPSEEK 余额</div>
+          <div class="lv num">¥128.46</div>
+          <div class="ls">今日 ¥3.21</div>
+        </div>
+        <div class="lock-chip">
+          <div class="lk">今日 TOKEN</div>
+          <div class="lv num">1.24M</div>
+          <div class="ls">本月 128.6M</div>
+        </div>
+      </div>
+
+      <div class="vp-title" style="margin-top:6px">刷新机制</div>
+      <div style="color:#fff;font-size:11.5px;line-height:1.7;opacity:.8">
+        App 打开时刷新并写入 App Group 共享缓存；小组件时间线每 30 分钟读取一次缓存，并在 App 刷新后立即重载。没有数据时显示「—」和上次更新时间。
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="note">
+  <b>说明：</b>这是设计预览稿（HTML 静态 mockup），用来确认视觉风格和页面结构，<b>还不是 App 代码</b>。图中数据均为示例。实际实现会用 SwiftUI + Swift Charts 还原这套布局与配色，并支持深色模式；真实接口返回的字段如果和示例有差异，会以真实数据为准微调。
+</div>
+
+</body>
+</html>

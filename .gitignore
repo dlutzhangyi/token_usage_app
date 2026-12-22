@@ -1,0 +1,8 @@
+.DS_Store
+build/
+build-device/
+build-ipa/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcresult
