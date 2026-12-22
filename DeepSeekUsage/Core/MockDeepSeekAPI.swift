@@ -34,6 +34,12 @@ struct MockDeepSeekAPI: DeepSeekService {
         return UsageData(buckets: UsageBucket.merge(filtered))
     }
 
+    func fetchHourlyUsage(day: Date, timeZone: TimeZone) async throws -> UsageData {
+        let key = DateKeyGenerator.calendarKey(for: day, timeZone: timeZone).key
+        let filtered = buckets.filter { $0.dateKey == key }
+        return UsageData(buckets: UsageBucket.merge(filtered))
+    }
+
     func fetchInvoices() async throws -> [BillingRecord] {
         let calendar = Calendar.current
         func date(daysAgo: Int, hour: Int, minute: Int) -> Date {

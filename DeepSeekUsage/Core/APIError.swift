@@ -52,5 +52,6 @@ protocol DeepSeekService: Sendable {
     func fetchProfile() async throws -> UserProfile
     func fetchSummary() async throws -> BalanceSummary
     func fetchUsage(start: Date, end: Date, timeZone: TimeZone) async throws -> UsageData
+    func fetchHourlyUsage(day: Date, timeZone: TimeZone) async throws -> UsageData
     func fetchInvoices() async throws -> [BillingRecord]
 }

@@ -50,27 +50,63 @@ struct DeepSeekAPI: DeepSeekService {
         return DeepSeekParsing.invoices(from: raw)
     }
 
+    /// Fetches daily usage for an inclusive [start, end] range.
+    /// The platform requires day-aligned boundaries, an exclusive end, and at
+    /// most 30 calendar days per request, so the range is aligned and split here.
     func fetchUsage(start: Date, end: Date, timeZone: TimeZone = .current) async throws -> UsageData {
-        let segments = DeepSeekAPI.splitSegments(start: start, end: end, timeZone: timeZone)
+        let range = DeepSeekAPI.alignedDayRange(start: start, end: end, timeZone: timeZone)
+        let segments = DeepSeekAPI.splitDaySegments(
+            startDay: range.start,
+            endDayExclusive: range.endExclusive,
+            timeZone: timeZone
+        )
         var merged: [UsageBucket] = []
         for segment in segments {
-            let data = try await fetchUsageSegment(start: segment.start, end: segment.end, timeZone: timeZone)
+            let data = try await fetchUsageSegment(
+                startDay: segment.start,
+                endDayExclusive: segment.end,
+                timeZone: timeZone,
+                extraQuery: []
+            )
             merged.append(contentsOf: data.buckets)
         }
         return UsageData(buckets: UsageBucket.merge(merged))
     }
 
+    /// Fetches hourly buckets for a single day. The platform only keeps hourly
+    /// buckets for the most recent two days (`bucket=3600`); callers should
+    /// fall back to daily buckets for older dates.
+    func fetchHourlyUsage(day: Date, timeZone: TimeZone = .current) async throws -> UsageData {
+        let calendar = DeepSeekAPI.makeCalendar(timeZone)
+        let startDay = calendar.startOfDay(for: day)
+        guard let endExclusive = calendar.date(byAdding: .day, value: 1, to: startDay) else {
+            throw APIError.decoding("无效的日期")
+        }
+        return try await fetchUsageSegment(
+            startDay: startDay,
+            endDayExclusive: endExclusive,
+            timeZone: timeZone,
+            extraQuery: [("bucket", "3600")]
+        )
+    }
+
     // MARK: Usage segment
 
-    private func fetchUsageSegment(start: Date, end: Date, timeZone: TimeZone) async throws -> UsageData {
-        let query: [(String, String)] = [
-            ("start", String(Int(start.timeIntervalSince1970))),
-            ("end", String(Int(end.timeIntervalSince1970))),
-            ("tz", String(-timeZone.secondsFromGMT()))
+    private func fetchUsageSegment(startDay: Date,
+                                   endDayExclusive: Date,
+                                   timeZone: TimeZone,
+                                   extraQuery: [(String, String)]) async throws -> UsageData {
+        var query: [(String, String)] = [
+            ("start", String(Int(startDay.timeIntervalSince1970))),
+            ("end", String(Int(endDayExclusive.timeIntervalSince1970))),
+            // East-positive offset in seconds (e.g. +28800 for GMT+8).
+            ("tz", String(timeZone.secondsFromGMT(for: startDay)))
         ]
+        query.append(contentsOf: extraQuery)
+        let requestQuery = query
 
-        async let amountTask = request(path: "/api/v0/usage/by_api_key/amount", query: query)
-        async let costTask = request(path: "/api/v0/usage/by_api_key/cost", query: query)
+        async let amountTask = request(path: "/api/v0/usage/by_api_key/amount", query: requestQuery)
+        async let costTask = request(path: "/api/v0/usage/by_api_key/cost", query: requestQuery)
         let (amountRaw, costRaw) = try await (amountTask, costTask)
 
         let amount = DeepSeekParsing.amountBuckets(from: amountRaw, timeZone: timeZone)
@@ -78,25 +114,48 @@ struct DeepSeekAPI: DeepSeekService {
         return UsageData(buckets: DeepSeekParsing.merge(amount: amount, cost: cost))
     }
 
-    /// The platform rejects queries longer than 31 days. Split into 29-day
-    /// calendar segments so month ranges (up to 31 days) are always accepted.
-    static func splitSegments(start: Date, end: Date, timeZone: TimeZone = .current) -> [(start: Date, end: Date)] {
-        guard end > start else { return [(start, end)] }
+    // MARK: Day alignment / splitting
+
+    static func makeCalendar(_ timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
+        return calendar
+    }
+
+    /// Converts an inclusive [start, end] range into local-day boundaries:
+    /// `start` = local 00:00 of the first day, `endExclusive` = local 00:00 of
+    /// the day after the last day. The platform rejects unaligned timestamps
+    /// with INVALID_PARAM.
+    static func alignedDayRange(start: Date, end: Date, timeZone: TimeZone) -> (start: Date, endExclusive: Date) {
+        let calendar = makeCalendar(timeZone)
+        let startDay = calendar.startOfDay(for: start)
+        let lastDay = calendar.startOfDay(for: max(start, end))
+        let endExclusive = calendar.date(byAdding: .day, value: 1, to: lastDay)
+            ?? lastDay.addingTimeInterval(86_400)
+        return (startDay, endExclusive)
+    }
+
+    /// Splits an already day-aligned, half-open [startDay, endDayExclusive)
+    /// range into windows of at most 30 calendar days. 31-day months therefore
+    /// become two requests (30 + 1), which the platform accepts.
+    static func splitDaySegments(startDay: Date,
+                                 endDayExclusive: Date,
+                                 timeZone: TimeZone) -> [(start: Date, end: Date)] {
+        let calendar = makeCalendar(timeZone)
+        guard endDayExclusive > startDay else { return [(startDay, endDayExclusive)] }
         var segments: [(start: Date, end: Date)] = []
-        var cursor = start
+        var cursor = startDay
         var guardCount = 0
-        while cursor < end && guardCount < 12 {
-            let candidate = calendar.date(byAdding: .day, value: 29, to: cursor) ?? end
-            let next = min(end, candidate)
+        while cursor < endDayExclusive && guardCount < 24 {
+            let candidate = calendar.date(byAdding: .day, value: 30, to: cursor) ?? endDayExclusive
+            let next = min(endDayExclusive, candidate)
             segments.append((cursor, next))
-            if next >= end { break }
+            if next >= endDayExclusive { break }
             guard next > cursor else { break }
             cursor = next
             guardCount += 1
         }
-        return segments.isEmpty ? [(start, end)] : segments
+        return segments.isEmpty ? [(startDay, endDayExclusive)] : segments
     }
 
     // MARK: Request

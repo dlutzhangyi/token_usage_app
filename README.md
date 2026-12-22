@@ -64,7 +64,7 @@ xcodebuild -project DeepSeekUsage.xcodeproj -scheme DeepSeekUsage \
   -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.2' \
   -derivedDataPath build build
 
-# 运行单元测试（27 个，覆盖解析 / 聚合 / 请求头 / 401 / 风控 / 31 天分段）
+# 运行单元测试（32 个，覆盖解析 / 聚合 / 请求头 / 401 / 风控 / 日边界对齐 / 30 天分段 / 小时桶）
 xcodebuild -project DeepSeekUsage.xcodeproj -scheme DeepSeekUsage \
   -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.2' \
   -derivedDataPath build test
@@ -111,7 +111,8 @@ xcodebuild -project DeepSeekUsage.xcodeproj -scheme DeepSeekUsage \
 | 充值 / 赠送账单 | `GET /auth-api/v0/users/get_all_invoice` |
 
 - 请求头带 `Authorization: Bearer <userToken>`、`x-app-version: 20240425.0`、`Origin`、`Referer`。
-- 用量接口单次查询上限 31 天，客户端会自动按 29 天切段请求后合并。
+- 用量接口要求 `start`/`end` 必须按 `tz` 的本地日边界对齐（`end` 不含）、`tz` 为东为正的偏移秒数（如 GMT+8 为 `28800`）、单次范围最多 30 天；客户端已自动对齐并切段，跨月 31 天会拆成 30+1 两个请求。
+- 分时明细使用 `bucket=3600` 单独查询；平台只保留最近两天的分时数据，更早日期展示当日汇总与按模型 / 按 API Key 明细。
 - 这些是网页控制台的内部接口而非官方开放 API，官方前端改版时可能变动；所有字段解析集中在 `DeepSeekParsing.swift`，并有 fixture 单元测试。
 
 ## 安全与隐私

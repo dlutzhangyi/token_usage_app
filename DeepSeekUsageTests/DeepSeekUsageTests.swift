@@ -273,28 +273,55 @@ final class AggregationTests: XCTestCase {
         XCTAssertEqual(range.end, now)
     }
 
-    func testSegmentSplitKeepsEachSegmentUnderThirtyDaysAndCoversRange() {
+    func testAlignedDayRangeSnapsToLocalMidnightAndExclusiveEnd() {
+        let start = date("2026-12-16 12:34:00")
+        let end = date("2026-12-22 15:30:00")
+        let range = DeepSeekAPI.alignedDayRange(start: start, end: end, timeZone: utc)
+        XCTAssertEqual(range.start, date("2026-12-16 00:00:00"))
+        XCTAssertEqual(range.endExclusive, date("2026-12-23 00:00:00"))
+    }
+
+    func testAlignedDayRangeUsesEastPositiveTimezoneOffset() {
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!
+        // 2026-12-22 11:00 +08:00 == 2026-12-22 03:00 UTC
+        let start = date("2026-12-22 03:00:00")
+        let end = date("2026-12-22 06:00:00")
+        let range = DeepSeekAPI.alignedDayRange(start: start, end: end, timeZone: shanghai)
+        // Local midnight is 2026-12-21 16:00 UTC; end is the next local midnight.
+        XCTAssertEqual(range.start, date("2026-12-21 16:00:00"))
+        XCTAssertEqual(range.endExclusive, date("2026-12-22 16:00:00"))
+        XCTAssertEqual(shanghai.secondsFromGMT(for: range.start), 28800)
+    }
+
+    func testSegmentSplitSplits31DayMonthInto30Plus1() {
         let start = date("2026-12-01 00:00:00")
-        let end = date("2026-12-31 23:59:59")
-        let segments = DeepSeekAPI.splitSegments(start: start, end: end, timeZone: utc)
-        XCTAssertGreaterThan(segments.count, 1)
-        XCTAssertEqual(segments.first?.start, start)
-        XCTAssertEqual(segments.last?.end, end)
-        for (index, segment) in segments.enumerated() {
-            XCTAssertLessThanOrEqual(segment.end.timeIntervalSince(segment.start), 30 * 86_400 + 2)
-            if index > 0 {
-                XCTAssertEqual(segment.start, segments[index - 1].end)
-            }
+        let endExclusive = date("2027-01-01 00:00:00")
+        let segments = DeepSeekAPI.splitDaySegments(startDay: start, endDayExclusive: endExclusive, timeZone: utc)
+        XCTAssertEqual(segments.count, 2)
+        XCTAssertEqual(segments[0].start, date("2026-12-01 00:00:00"))
+        XCTAssertEqual(segments[0].end, date("2026-12-31 00:00:00"))
+        XCTAssertEqual(segments[1].start, date("2026-12-31 00:00:00"))
+        XCTAssertEqual(segments[1].end, date("2027-01-01 00:00:00"))
+        for segment in segments {
+            XCTAssertLessThanOrEqual(segment.end.timeIntervalSince(segment.start), 30 * 86_400)
         }
     }
 
     func testSegmentSplitShortRangeIsSingleSegment() {
         let start = date("2026-12-16 00:00:00")
-        let end = date("2026-12-22 15:30:00")
-        let segments = DeepSeekAPI.splitSegments(start: start, end: end, timeZone: utc)
+        let endExclusive = date("2026-12-23 00:00:00")
+        let segments = DeepSeekAPI.splitDaySegments(startDay: start, endDayExclusive: endExclusive, timeZone: utc)
         XCTAssertEqual(segments.count, 1)
         XCTAssertEqual(segments[0].start, start)
-        XCTAssertEqual(segments[0].end, end)
+        XCTAssertEqual(segments[0].end, endExclusive)
+    }
+
+    func testThirtyDayRangeIsOneSegment() {
+        let start = date("2026-12-01 00:00:00")
+        let endExclusive = date("2026-12-31 00:00:00")
+        let segments = DeepSeekAPI.splitDaySegments(startDay: start, endDayExclusive: endExclusive, timeZone: utc)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].end, endExclusive)
     }
 
     func testFormatters() {
@@ -471,9 +498,10 @@ final class APITests: XCTestCase {
 
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let items = Dictionary(uniqueKeysWithValues: (components?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-            XCTAssertNotNil(items["start"])
-            XCTAssertNotNil(items["end"])
-            XCTAssertNotNil(items["tz"])
+            XCTAssertEqual(items["start"], "1699920000")
+            XCTAssertEqual(items["end"], "1700006400")
+            XCTAssertEqual(items["tz"], "0")
+            XCTAssertNil(items["bucket"])
 
             if path.hasSuffix("/api/v0/usage/by_api_key/amount") {
                 let body: [String: Any] = [
@@ -522,6 +550,63 @@ final class APITests: XCTestCase {
             "/api/v0/usage/by_api_key/amount",
             "/api/v0/usage/by_api_key/cost"
         ]))
+    }
+
+    func testUsageQueryUsesAlignedDayBoundariesAndShanghaiOffset() async throws {
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!
+        let utc = TimeZone(identifier: "UTC")!
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = utc
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        // 2026-12-22 11:00–14:00 GMT+8
+        let start = formatter.date(from: "2026-12-22 03:00:00")!
+        let end = formatter.date(from: "2026-12-22 06:00:00")!
+        let expectedStart = String(Int(formatter.date(from: "2026-12-21 16:00:00")!.timeIntervalSince1970))
+        let expectedEnd = String(Int(formatter.date(from: "2026-12-22 16:00:00")!.timeIntervalSince1970))
+
+        MockURLProtocol.handler = { request in
+            let url = request.url!
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let items = Dictionary(uniqueKeysWithValues: (components?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+            XCTAssertEqual(items["start"], expectedStart)
+            XCTAssertEqual(items["end"], expectedEnd)
+            XCTAssertEqual(items["tz"], "28800")
+            let biz: [String: Any] = url.path.hasSuffix("/amount") ? ["series": []] : ["data": []]
+            let body: [String: Any] = ["code": 0, "data": ["biz_code": 0, "biz_data": biz]]
+            return (self.response(200, url: url), self.data(body))
+        }
+
+        let usage = try await makeAPI().fetchUsage(start: start, end: end, timeZone: shanghai)
+        XCTAssertTrue(usage.buckets.isEmpty)
+    }
+
+    func testHourlyUsageUsesBucket3600ForSingleLocalDay() async throws {
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!
+        let utc = TimeZone(identifier: "UTC")!
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = utc
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let day = formatter.date(from: "2026-12-22 06:00:00")! // 14:00 GMT+8
+        let expectedStart = String(Int(formatter.date(from: "2026-12-21 16:00:00")!.timeIntervalSince1970))
+        let expectedEnd = String(Int(formatter.date(from: "2026-12-22 16:00:00")!.timeIntervalSince1970))
+
+        MockURLProtocol.handler = { request in
+            let url = request.url!
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let items = Dictionary(uniqueKeysWithValues: (components?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+            XCTAssertEqual(items["start"], expectedStart)
+            XCTAssertEqual(items["end"], expectedEnd)
+            XCTAssertEqual(items["tz"], "28800")
+            XCTAssertEqual(items["bucket"], "3600")
+            let biz: [String: Any] = url.path.hasSuffix("/amount") ? ["series": []] : ["data": []]
+            let body: [String: Any] = ["code": 0, "data": ["biz_code": 0, "biz_data": biz]]
+            return (self.response(200, url: url), self.data(body))
+        }
+
+        let usage = try await makeAPI().fetchHourlyUsage(day: day, timeZone: shanghai)
+        XCTAssertTrue(usage.buckets.isEmpty)
     }
 
     func testProfileValidationEndpoint() async throws {

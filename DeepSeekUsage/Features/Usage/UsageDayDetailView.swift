@@ -2,12 +2,16 @@ import SwiftUI
 
 struct DayDetailSelection: Identifiable {
     let day: DailyUsage
+    /// Daily-bucket rows from the list query, used for model/key breakdowns
+    /// even when hourly buckets are not available for the date.
     let buckets: [UsageBucket]
     var id: Date { day.date }
 }
 
+@MainActor
 struct UsageDayDetailView: View {
     let selection: DayDetailSelection
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
     private var day: DailyUsage { selection.day }
@@ -16,13 +20,22 @@ struct UsageDayDetailView: View {
         DateKeyGenerator.calendarKey(for: day.date, timeZone: .current).key
     }
 
-    private var dayBuckets: [UsageBucket] {
+    private var fallbackBuckets: [UsageBucket] {
         selection.buckets.filter { $0.dateKey == dayKey }
     }
 
+    private var useHourly: Bool {
+        model.dayDetailKey == dayKey && !model.dayDetailBuckets.isEmpty
+    }
+
+    private var activeBuckets: [UsageBucket] {
+        useHourly ? model.dayDetailBuckets : fallbackBuckets
+    }
+
     private var hourlyRows: [HourlyRow] {
+        guard useHourly else { return [] }
         var map: [Int: HourlyRow] = [:]
-        for bucket in dayBuckets {
+        for bucket in activeBuckets {
             var row = map[bucket.hour] ?? HourlyRow(hour: bucket.hour)
             row.cacheHitTokens += bucket.cacheHitTokens
             row.cacheMissTokens += bucket.cacheMissTokens
@@ -36,22 +49,30 @@ struct UsageDayDetailView: View {
             .sorted { $0.hour > $1.hour }
     }
 
-    private var modelGroups: [UsageGroup] {
-        dayStats.models
-    }
-
-    private var keyGroups: [UsageGroup] {
-        dayStats.keys
-    }
-
     private var dayStats: UsageStats {
         let dayStart = Calendar.current.startOfDay(for: day.date)
         return UsageStats.aggregate(
-            buckets: dayBuckets,
+            buckets: activeBuckets,
             start: dayStart,
             end: dayStart.addingTimeInterval(86_399),
             timeZone: .current
         )
+    }
+
+    private var modelGroups: [UsageGroup] { dayStats.models }
+    private var keyGroups: [UsageGroup] { dayStats.keys }
+
+    private var daysAgo: Int {
+        let calendar = Calendar.current
+        return calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: day.date),
+            to: calendar.startOfDay(for: Date())
+        ).day ?? 0
+    }
+
+    private var detailError: String? {
+        model.dayDetailKey == dayKey ? model.dayDetailError : nil
     }
 
     var body: some View {
@@ -59,25 +80,7 @@ struct UsageDayDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     summaryCard
-
-                    if hourlyRows.isEmpty {
-                        EmptyStateView(icon: "clock", title: "当天没有分时用量数据")
-                            .background(Color.cardBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    } else {
-                        SectionLabel("分时明细")
-                            .padding(.top, 6)
-                        Card(padding: 0) {
-                            VStack(spacing: 0) {
-                                ForEach(Array(hourlyRows.enumerated()), id: \.element.id) { index, row in
-                                    hourRow(row)
-                                    if index < hourlyRows.count - 1 {
-                                        Divider().padding(.leading, 14)
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    hourlySection
 
                     if !modelGroups.isEmpty {
                         SectionLabel("按模型")
@@ -114,7 +117,65 @@ struct UsageDayDetailView: View {
                     Button("完成") { dismiss() }
                 }
             }
+            .task(id: dayKey) {
+                await model.loadHourlyDetail(for: day)
+            }
         }
+    }
+
+    // MARK: - Sections
+
+    private var hourlySection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            SectionLabel("分时明细")
+
+            if model.dayDetailKey != dayKey || model.dayDetailLoading {
+                Card {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("正在加载分时数据…")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                }
+            } else if let detailError {
+                ErrorBanner(message: "分时数据加载失败：\(detailError)")
+            } else if useHourly && !hourlyRows.isEmpty {
+                Card(padding: 0) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(hourlyRows.enumerated()), id: \.element.id) { index, row in
+                            hourRow(row)
+                            if index < hourlyRows.count - 1 {
+                                Divider().padding(.leading, 14)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Card {
+                    HStack(alignment: .top, spacing: 9) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 1)
+                        Text(hourlyHint)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+    }
+
+    private var hourlyHint: String {
+        if daysAgo > 1 || model.dayDetailUnavailable {
+            return "平台仅保留最近两天的分时数据，历史日期展示当日汇总以及按模型、按 API Key 的明细。"
+        }
+        return "当天暂无分时用量数据。"
     }
 
     private var summaryCard: some View {

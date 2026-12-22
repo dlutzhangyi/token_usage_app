@@ -48,6 +48,13 @@ final class AppModel {
     var errorMessage: String?
     var lastUpdated: Date?
 
+    // Day drill-down (hourly buckets are only available for recent days)
+    var dayDetailKey: String?
+    var dayDetailBuckets: [UsageBucket] = []
+    var dayDetailLoading = false
+    var dayDetailError: String?
+    var dayDetailUnavailable = false
+
     // MARK: Security state
 
     var faceIDEnabled: Bool
@@ -137,6 +144,11 @@ final class AppModel {
         usageStats = [:]
         usageErrors = [:]
         usageFetched = []
+        dayDetailKey = nil
+        dayDetailBuckets = []
+        dayDetailLoading = false
+        dayDetailError = nil
+        dayDetailUnavailable = false
         lastUpdated = nil
         errorMessage = nil
         selectedTab = .overview
@@ -168,27 +180,66 @@ final class AppModel {
         let weekStart = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -6, to: now) ?? now)
         let rangeStart = min(monthStart, weekStart)
 
-        do {
-            async let summaryTask = service.fetchSummary()
-            async let invoicesTask = service.fetchInvoices()
-            async let usageTask = service.fetchUsage(start: rangeStart, end: now, timeZone: .current)
-            let (fetchedSummary, fetchedInvoices, usageData) = try await (summaryTask, invoicesTask, usageTask)
+        async let summaryResult: Result<BalanceSummary, Error> = capture { try await service.fetchSummary() }
+        async let invoicesResult: Result<[BillingRecord], Error> = capture { try await service.fetchInvoices() }
+        async let usageResult: Result<UsageData, Error> = capture {
+            try await service.fetchUsage(start: rangeStart, end: now, timeZone: .current)
+        }
+        let (sRes, iRes, uRes) = await (summaryResult, invoicesResult, usageResult)
 
-            summary = fetchedSummary
-            invoices = fetchedInvoices
+        var errors: [String] = []
+        var authExpired = false
+
+        switch sRes {
+        case .success(let value):
+            summary = value
+        case .failure(let error):
+            if isAuthExpired(error) { authExpired = true }
+            else { errors.append("余额加载失败：\(message(for: error))") }
+        }
+
+        switch iRes {
+        case .success(let value):
+            invoices = value
+        case .failure(let error):
+            if isAuthExpired(error) { authExpired = true }
+            else { errors.append("账单加载失败：\(message(for: error))") }
+        }
+
+        switch uRes {
+        case .success(let data):
             overviewStats = UsageStats.aggregate(
-                buckets: usageData.buckets,
+                buckets: data.buckets,
                 start: rangeStart,
                 end: now,
                 timeZone: .current
             )
             lastUpdated = now
-            errorMessage = nil
-            saveCache()
-            updateWidget()
-        } catch {
-            handle(error)
+        case .failure(let error):
+            if isAuthExpired(error) { authExpired = true }
+            else { errors.append("用量加载失败：\(message(for: error))") }
         }
+
+        if authExpired {
+            expireSession()
+            return
+        }
+
+        errorMessage = errors.isEmpty ? nil : errors.joined(separator: "\n")
+        saveCache()
+        updateWidget()
+    }
+
+    private func capture<T>(_ operation: @escaping () async throws -> T) async -> Result<T, Error> {
+        do {
+            return .success(try await operation())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func isAuthExpired(_ error: Error) -> Bool {
+        (error as? APIError)?.isAuthExpired == true
     }
 
     func loadUsage(_ selection: UsageSelection, force: Bool = false) async {
@@ -218,6 +269,51 @@ final class AppModel {
             expireSession()
         } catch {
             usageErrors[key] = message(for: error)
+        }
+    }
+
+    /// Loads hourly buckets for a single day when the user opens the day
+    /// drill-down. The platform only retains hourly (`bucket=3600`) data for
+    /// the most recent two days; older days keep using the daily buckets that
+    /// are already part of `UsageStats.buckets`.
+    func loadHourlyDetail(for day: DailyUsage) async {
+        let key = DateKeyGenerator.calendarKey(for: day.date, timeZone: .current).key
+        if dayDetailKey == key {
+            if dayDetailLoading || !dayDetailBuckets.isEmpty || dayDetailError != nil || dayDetailUnavailable {
+                return
+            }
+        }
+        dayDetailKey = key
+        dayDetailBuckets = []
+        dayDetailError = nil
+        dayDetailUnavailable = false
+
+        let calendar = Calendar.current
+        let daysAgo = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: day.date),
+            to: calendar.startOfDay(for: Date())
+        ).day ?? 0
+
+        guard daysAgo >= 0, daysAgo <= 1 else {
+            dayDetailUnavailable = true
+            return
+        }
+        guard let service else { return }
+
+        dayDetailLoading = true
+        defer {
+            if dayDetailKey == key { dayDetailLoading = false }
+        }
+        do {
+            let data = try await service.fetchHourlyUsage(day: day.date, timeZone: .current)
+            guard dayDetailKey == key else { return }
+            dayDetailBuckets = data.buckets
+        } catch let apiError as APIError where apiError.isAuthExpired {
+            expireSession()
+        } catch {
+            guard dayDetailKey == key else { return }
+            dayDetailError = message(for: error)
         }
     }
 
@@ -280,6 +376,11 @@ final class AppModel {
         usageStats = [:]
         usageFetched = []
         usageErrors = [:]
+        dayDetailKey = nil
+        dayDetailBuckets = []
+        dayDetailLoading = false
+        dayDetailError = nil
+        dayDetailUnavailable = false
         overviewStats = nil
         invoices = []
         summary = nil
